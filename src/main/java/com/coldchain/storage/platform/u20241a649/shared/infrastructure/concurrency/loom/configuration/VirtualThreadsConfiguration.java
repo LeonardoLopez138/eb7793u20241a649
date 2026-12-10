@@ -7,26 +7,15 @@ import org.springframework.core.task.SimpleAsyncTaskExecutor;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.scheduling.annotation.EnableAsync;
 
-/**
- * Loom Concurrency Configuration.
- * <p>
- * Configures asynchronous task execution using OpenJDK Project Loom virtual threads.
- * </p>
- */
 @Configuration
 @EnableAsync
 @NullMarked
 public class VirtualThreadsConfiguration {
 
-    /**
-     * Creates a {@link TaskExecutor} bean backed by Project Loom virtual threads.
-     *
-     * @return task executor configured with virtual threads
-     */
     @Bean(name = "applicationTaskExecutor")
     public TaskExecutor applicationTaskExecutor() {
-        var executor = new SimpleAsyncTaskExecutor("loom-exec-");
-        executor.setVirtualThreads(true);
-        return executor;
+        var pool = new SimpleAsyncTaskExecutor("loom-exec-");
+        pool.setVirtualThreads(true);
+        return pool;
     }
 }

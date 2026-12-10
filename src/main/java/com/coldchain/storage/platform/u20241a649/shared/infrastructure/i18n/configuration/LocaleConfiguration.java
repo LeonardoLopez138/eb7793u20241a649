@@ -8,18 +8,14 @@ import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Configures locale resolution for REST requests.
- */
 @Configuration
 public class LocaleConfiguration {
 
     @Bean
     public LocaleResolver localeResolver() {
-        var resolver = new AcceptHeaderLocaleResolver();
-        resolver.setDefaultLocale(Locale.ENGLISH);
-        resolver.setSupportedLocales(List.of(Locale.ENGLISH, Locale.forLanguageTag("es")));
-        return resolver;
+        var localeresolver = new AcceptHeaderLocaleResolver();
+        localeresolver.setDefaultLocale(Locale.ENGLISH);
+        localeresolver.setSupportedLocales(List.of(Locale.ENGLISH, Locale.forLanguageTag("es")));
+        return localeresolver;
     }
 }
-

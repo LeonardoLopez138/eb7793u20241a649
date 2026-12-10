@@ -1,6 +1,6 @@
 package com.coldchain.storage.platform.u20241a649.shared.interfaces.rest.transform;
 
-import com.acme.center.platform.shared.application.result.ApplicationError;
+import com.coldchain.storage.platform.u20241a649.shared.application.result.ApplicationError;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -15,9 +15,6 @@ import java.util.Locale;
 import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 
-/**
- * Assembler for transforming {@link ApplicationError} instances into RFC 9457 {@link ProblemDetail} responses.
- */
 @NullMarked
 public final class ProblemDetailFromApplicationErrorAssembler {
 
@@ -27,37 +24,25 @@ public final class ProblemDetailFromApplicationErrorAssembler {
     private ProblemDetailFromApplicationErrorAssembler() {
     }
 
-    /**
-     * Transforms an {@link ApplicationError} into a Spring {@link ProblemDetail}.
-     *
-     * @param error the application error to transform
-     * @return the assembled ProblemDetail
-     */
     public static ProblemDetail toProblemDetailFromApplicationError(ApplicationError error) {
         HttpStatusCode status = toStatusFromErrorCode(error.code());
-        String localizedMessage = toLocalizedMessageFromApplicationError(error);
+        String text = toLocalizedMessageFromApplicationError(error);
 
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, localizedMessage);
-        problemDetail.setType(toProblemTypeUri(error.code()));
-        problemDetail.setTitle(toProblemTitle(error.code(), status));
-        problemDetail.setProperty("code", error.code());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, text);
+        problem.setType(toProblemTypeUri(error.code()));
+        problem.setTitle(toProblemTitle(error.code(), status));
+        problem.setProperty("code", error.code());
 
         if (error.details() != null && !error.details().isBlank()) {
-            problemDetail.setProperty("details", error.details());
+            problem.setProperty("details", toLocalizedMessageWithFallback(error.details(), error.details()));
         }
 
-        return problemDetail;
+        return problem;
     }
 
-    /**
-     * Transforms an {@link ApplicationError} into a {@link ResponseEntity} containing a {@link ProblemDetail}.
-     *
-     * @param error the application error to transform
-     * @return response entity with corresponding HTTP status and ProblemDetail body
-     */
     public static ResponseEntity<ProblemDetail> toResponseFromApplicationError(ApplicationError error) {
-        ProblemDetail problemDetail = toProblemDetailFromApplicationError(error);
-        return ResponseEntity.status(problemDetail.getStatus()).body(problemDetail);
+        ProblemDetail problem = toProblemDetailFromApplicationError(error);
+        return ResponseEntity.status(problem.getStatus()).body(problem);
     }
 
     private static URI toProblemTypeUri(String errorCode) {
@@ -74,24 +59,26 @@ public final class ProblemDetailFromApplicationErrorAssembler {
 
     private static String toProblemTitle(String errorCode, HttpStatusCode status) {
         return switch (errorCode) {
-            case "VALIDATION_ERROR" -> "Validation Error";
-            case "BUSINESS_RULE_VIOLATION" -> "Business Rule Violation";
-            case String s when s.endsWith("_NOT_FOUND") -> "Resource Not Found";
-            case String s when s.endsWith("_CONFLICT") -> "Resource Conflict";
-            default -> status instanceof HttpStatus httpStatus ? httpStatus.getReasonPhrase() : "Error";
+            case "VALIDATION_ERROR" -> toLocalizedMessageWithFallback("error.validation.title", "Validation Error");
+            case "BUSINESS_RULE_VIOLATION" -> toLocalizedMessageWithFallback("error.business-rule.title", "Business Rule Violation");
+            case String s when s.endsWith("_NOT_FOUND") -> toLocalizedMessageWithFallback("error.not-found.title", "Resource Not Found");
+            case String s when s.endsWith("_CONFLICT") -> toLocalizedMessageWithFallback("error.conflict.title", "Resource Conflict");
+            default -> status instanceof HttpStatus httpStatus
+                    ? toLocalizedMessageWithFallback("error.unexpected.title", httpStatus.getReasonPhrase())
+                    : "Error";
         };
     }
 
     private static String toLocalizedMessageFromApplicationError(ApplicationError error) {
-        String specificKey = toSpecificMessageKeyFromErrorCode(error.code());
-        String specificMessage = toLocalizedMessageOrNull(specificKey, error.details(), toEntityNameFromErrorCode(error.code()));
-        if (specificMessage != null) {
-            return specificMessage;
+        String mainkey = toSpecificMessageKeyFromErrorCode(error.code());
+        String found = toLocalizedMessageOrNull(mainkey, error.details(), toEntityNameFromErrorCode(error.code()));
+        if (found != null) {
+            return found;
         }
 
-        String fallbackKey = toMessageKeyFromErrorCode(error.code());
+        String backup_key = toMessageKeyFromErrorCode(error.code());
         return toLocalizedMessageWithFallback(
-                fallbackKey,
+                backup_key,
                 error.message(),
                 error.details(),
                 toEntityNameFromErrorCode(error.code())
@@ -151,12 +138,6 @@ public final class ProblemDetailFromApplicationErrorAssembler {
         }
     }
 
-    /**
-     * Determines the appropriate HTTP status code for a given error code.
-     *
-     * @param errorCode the error code string (e.g., "PROFILE_NOT_FOUND", "VALIDATION_ERROR")
-     * @return the corresponding HttpStatus
-     */
     public static HttpStatusCode toStatusFromErrorCode(String errorCode) {
         return switch (errorCode) {
             case "VALIDATION_ERROR" -> HttpStatus.BAD_REQUEST;
