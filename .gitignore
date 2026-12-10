@@ -32,3 +32,11 @@ build/
 ### VS Code ###
 .vscode/
 /learning-center-platform-master-main.zip
+
+### Project ###
+CLAUDE.md
+learning-center-platform-master.zip
+learning-center-platform-master/
+learning-center-platform-master-main.zip
+learning-center-platform-master-main/
+.claude/
